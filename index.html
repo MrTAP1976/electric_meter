@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ระบบแยกค่าไฟ 3 ห้อง</title>
+<style>
+:root{--p:#2563eb;--p2:#0891b2;--bd:#e2e8f0;--tx:#0f172a;--mut:#64748b;--sh:0 12px 30px rgba(15,23,42,.08)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,"Noto Sans Thai",Arial,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8fafc,#ecfeff);color:var(--tx);padding:18px}
+.container{max-width:1280px;margin:auto}
+.hero{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border-radius:24px;padding:24px;box-shadow:var(--sh);margin-bottom:18px}
+h1{margin:0 0 8px;font-size:clamp(24px,4vw,38px)}h2{margin:0 0 14px;font-size:20px}.hero p{margin:0;opacity:.95}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:#fff;border:1px solid var(--bd);border-radius:22px;padding:18px;box-shadow:var(--sh);margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.room-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+label{display:block;font-weight:800;font-size:14px;margin-bottom:6px}
+input{width:100%;border:1px solid var(--bd);border-radius:14px;padding:12px;font-size:16px;outline:none}
+input:focus{border-color:var(--p);box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:14px;padding:11px 14px;font-size:15px;font-weight:900;cursor:pointer}
+.btn-primary{background:#2563eb;color:#fff}.btn-light{background:#e0ecff;color:#1e40af}.btn-danger{background:#fee2e2;color:#991b1b}.btn-success{background:#dcfce7;color:#166534}
+.status{display:inline-block;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:900;background:#e0f2fe;color:#075985}.status.err{background:#fee2e2;color:#991b1b}.status.ok{background:#dcfce7;color:#166534}
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{background:#eff6ff;border:1px solid #dbeafe;border-radius:18px;padding:15px}.stat .label{color:var(--mut);font-size:13px}.stat .value{font-weight:900;font-size:22px}
+.box,.hint{color:#475569;font-size:14px;line-height:1.65;margin-top:10px}.box{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:16px;padding:13px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+th,td{padding:10px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}th{background:#f1f5f9;color:#334155}tr:hover td{background:#f8fafc}
+.room-card{border-radius:18px;padding:16px;border:1px solid var(--bd);background:#f8fafc}.room-card h3{margin:0 0 10px}.room-total{font-size:26px;font-weight:900;color:#1d4ed8}
+.empty{text-align:center!important;color:#64748b;padding:18px}.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:14px;padding:10px;margin-top:10px;font-weight:800}.good{background:#dcfce7;border:1px solid #bbf7d0;color:#166534;border-radius:14px;padding:10px;margin-top:10px;font-weight:800}
+@media(max-width:1000px){body{padding:12px}.grid,.form-grid,.room-grid,.summary-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<section class="hero">
+<h1>ระบบบันทึกและแยกค่าไฟ 3 ห้อง</h1>
+<p>หลังบันทึกบิล เลขมิเตอร์ปัจจุบันจะถูกย้ายไปเป็นเลขมิเตอร์ครั้งก่อน สำหรับรอบถัดไปอัตโนมัติ</p>
+</section>
+
+<div class="grid">
+<section class="card">
+<h2>เชื่อมต่อ Google Sheets</h2>
+<label>Google Apps Script Web App URL</label>
+<input id="apiUrl" placeholder="วาง URL ที่ลงท้าย /exec">
+<div class="btn-row">
+<button class="btn-primary" id="saveApiBtn">บันทึก URL</button>
+<button class="btn-light" id="loadBtn">โหลดข้อมูล</button>
+<span id="connStatus" class="status">ยังไม่เชื่อมต่อ</span>
+</div>
+<p class="hint">ถ้าต้องการฝัง URL ในไฟล์ ให้แก้ตัวแปร DEFAULT_API_URL ในโค้ด HTML ได้เลย</p>
+</section>
+
+<section class="card">
+<h2>ตั้งชื่อห้อง</h2>
+<div class="form-grid">
+<div><label>ชื่อห้อง 1</label><input id="room1Name" value="ห้อง 1"></div>
+<div><label>ชื่อห้อง 2</label><input id="room2Name" value="ห้อง 2"></div>
+<div><label>ชื่อห้อง 3</label><input id="room3Name" value="ห้อง 3"></div>
+</div>
+<div class="btn-row"><button class="btn-success" id="saveSettingsBtn">บันทึกชื่อห้อง</button></div>
+</section>
+</div>
+
+<section class="card">
+<h2>เพิ่มบิลค่าไฟ</h2>
+<div class="form-grid">
+<div><label>วันที่บิล / วันที่สรุป</label><input type="date" id="billDate"></div>
+<div><label>ชื่อรอบบิล</label><input id="billName" placeholder="เช่น พ.ค. 2569"></div>
+<div><label>ยอดที่ต้องชำระตามใบแจ้ง</label><input type="number" id="totalAmount" step="0.01"></div>
+<div><label>จำนวนหน่วยรวมตามใบแจ้ง</label><input type="number" id="totalUnits" step="0.01"></div>
+</div>
+
+<div class="box">
+<b>กรอกเลขมิเตอร์สะสมของแต่ละห้อง</b><br>
+หน่วยใช้จริงของห้อง = เลขมิเตอร์ปัจจุบัน - เลขมิเตอร์ครั้งก่อน<br>
+หลังบันทึก ระบบจะเอาเลขปัจจุบันไปใส่รอในช่องครั้งก่อนให้ทันที
+</div>
+
+<div class="room-grid" style="margin-top:12px">
+<div class="room-card">
+<h3 id="room1Title">ห้อง 1</h3>
+<label>เลขมิเตอร์ครั้งก่อน</label><input type="number" id="room1Prev" step="0.01">
+<label style="margin-top:8px">เลขมิเตอร์ปัจจุบัน</label><input type="number" id="room1Now" step="0.01">
+</div>
+<div class="room-card">
+<h3 id="room2Title">ห้อง 2</h3>
+<label>เลขมิเตอร์ครั้งก่อน</label><input type="number" id="room2Prev" step="0.01">
+<label style="margin-top:8px">เลขมิเตอร์ปัจจุบัน</label><input type="number" id="room2Now" step="0.01">
+</div>
+<div class="room-card">
+<h3 id="room3Title">ห้อง 3</h3>
+<label>เลขมิเตอร์ครั้งก่อน</label><input type="number" id="room3Prev" step="0.01">
+<label style="margin-top:8px">เลขมิเตอร์ปัจจุบัน</label><input type="number" id="room3Now" step="0.01">
+</div>
+</div>
+
+<div class="form-grid" style="margin-top:12px">
+<div><label>หมายเหตุ</label><input id="note"></div>
+</div>
+
+<div id="liveCheck"></div>
+<div class="btn-row">
+<button class="btn-primary" id="addBtn">บันทึกบิล</button>
+<button class="btn-light" id="todayBtn">ใส่วันที่วันนี้</button>
+<button class="btn-danger" id="clearInputBtn">ล้างช่องกรอก</button>
+</div>
+</section>
+
+<section class="card">
+<h2>คำนวณตัวอย่างก่อนบันทึก</h2>
+<div class="summary-grid">
+<div class="stat"><div class="label">อัตราเฉลี่ย/หน่วย</div><div class="value" id="avgRate">0.00</div></div>
+<div class="stat"><div class="label">หน่วย 3 ห้องรวม</div><div class="value" id="roomsUnits">0.00</div></div>
+<div class="stat"><div class="label">หน่วยส่วนกลางรวม</div><div class="value" id="commonUnits">0.00</div></div>
+<div class="stat"><div class="label">ส่วนกลาง/ห้อง</div><div class="value" id="commonEach">0.00</div></div>
+</div>
+<div class="room-grid" style="margin-top:14px">
+<div class="room-card"><h3 id="room1SummaryTitle">ห้อง 1</h3><div>หน่วยห้อง: <b id="r1Used">0.00</b></div><div>+ ส่วนกลาง: <b id="r1Common">0.00</b></div><div>รวมหน่วย: <b id="r1TotalUnits">0.00</b></div><div class="room-total" id="r1Amount">0.00</div></div>
+<div class="room-card"><h3 id="room2SummaryTitle">ห้อง 2</h3><div>หน่วยห้อง: <b id="r2Used">0.00</b></div><div>+ ส่วนกลาง: <b id="r2Common">0.00</b></div><div>รวมหน่วย: <b id="r2TotalUnits">0.00</b></div><div class="room-total" id="r2Amount">0.00</div></div>
+<div class="room-card"><h3 id="room3SummaryTitle">ห้อง 3</h3><div>หน่วยห้อง: <b id="r3Used">0.00</b></div><div>+ ส่วนกลาง: <b id="r3Common">0.00</b></div><div>รวมหน่วย: <b id="r3TotalUnits">0.00</b></div><div class="room-total" id="r3Amount">0.00</div></div>
+</div>
+</section>
+
+<section class="card">
+<h2>ประวัติบิลและสรุปแต่ละห้อง</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>วันที่</th><th>รอบบิล</th><th>ยอดบิล</th><th>หน่วยรวม</th><th>อัตราเฉลี่ย</th><th>ส่วนกลางรวม</th><th>ส่วนกลาง/ห้อง</th>
+<th id="thRoom1">ห้อง 1</th><th id="thRoom2">ห้อง 2</th><th id="thRoom3">ห้อง 3</th><th>หมายเหตุ</th><th>จัดการ</th>
+</tr>
+</thead>
+<tbody id="billTable"></tbody>
+</table>
+</div>
+</section>
+</div>
+
+<script>
+const DEFAULT_API_URL = ""; 
+const API_KEY='electric_3rooms_meter_api_url_v2';
+let bills=[];
+const $=id=>document.getElementById(id);
+
+function money(n){return Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function num(n){return Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function setStatus(t,type=''){$('connStatus').textContent=t;$('connStatus').className='status '+type}
+function getApi(){return $('apiUrl').value.trim()}
+function saveApi(){localStorage.setItem(API_KEY,getApi());setStatus('บันทึก URL แล้ว','ok')}
+function today(){$('billDate').value=new Date().toISOString().slice(0,10)}
+function val(id){return Number($(id).value||0)}
+
+function roomNames(){
+  return {r1:$('room1Name').value||'ห้อง 1',r2:$('room2Name').value||'ห้อง 2',r3:$('room3Name').value||'ห้อง 3'};
+}
+function updateRoomLabels(){
+  const n=roomNames();
+  $('room1Title').textContent=n.r1; $('room2Title').textContent=n.r2; $('room3Title').textContent=n.r3;
+  $('room1SummaryTitle').textContent=n.r1; $('room2SummaryTitle').textContent=n.r2; $('room3SummaryTitle').textContent=n.r3;
+  $('thRoom1').textContent=n.r1+' หน่วย/บาท'; $('thRoom2').textContent=n.r2+' หน่วย/บาท'; $('thRoom3').textContent=n.r3+' หน่วย/บาท';
+}
+function calc(b){
+  const totalAmount=Number(b.totalAmount||0),totalUnits=Number(b.totalUnits||0);
+  const r1Used=Math.max(0,Number(b.room1Now||0)-Number(b.room1Prev||0));
+  const r2Used=Math.max(0,Number(b.room2Now||0)-Number(b.room2Prev||0));
+  const r3Used=Math.max(0,Number(b.room3Now||0)-Number(b.room3Prev||0));
+  const roomsUsed=r1Used+r2Used+r3Used,common=totalUnits-roomsUsed,commonEach=common/3,avgRate=totalUnits>0?totalAmount/totalUnits:0;
+  const r1Total=r1Used+commonEach,r2Total=r2Used+commonEach,r3Total=r3Used+commonEach;
+  return {avgRate,r1Used,r2Used,r3Used,roomsUsed,common,commonEach,r1Total,r2Total,r3Total,r1Amount:r1Total*avgRate,r2Amount:r2Total*avgRate,r3Amount:r3Total*avgRate};
+}
+function calcInput(){
+  return calc({totalAmount:val('totalAmount'),totalUnits:val('totalUnits'),room1Prev:val('room1Prev'),room1Now:val('room1Now'),room2Prev:val('room2Prev'),room2Now:val('room2Now'),room3Prev:val('room3Prev'),room3Now:val('room3Now')});
+}
+function renderLive(){
+  updateRoomLabels();
+  const c=calcInput();
+  $('avgRate').textContent=money(c.avgRate); $('roomsUnits').textContent=num(c.roomsUsed); $('commonUnits').textContent=num(c.common); $('commonEach').textContent=num(c.commonEach);
+  $('r1Used').textContent=num(c.r1Used); $('r2Used').textContent=num(c.r2Used); $('r3Used').textContent=num(c.r3Used);
+  $('r1Common').textContent=num(c.commonEach); $('r2Common').textContent=num(c.commonEach); $('r3Common').textContent=num(c.commonEach);
+  $('r1TotalUnits').textContent=num(c.r1Total); $('r2TotalUnits').textContent=num(c.r2Total); $('r3TotalUnits').textContent=num(c.r3Total);
+  $('r1Amount').textContent=money(c.r1Amount); $('r2Amount').textContent=money(c.r2Amount); $('r3Amount').textContent=money(c.r3Amount);
+  $('liveCheck').innerHTML=c.common<0?'<div class="warn">คำเตือน: หน่วยใช้ของ 3 ห้องรวมกัน มากกว่าหน่วยรวมตามใบแจ้ง ตรวจสอบตัวเลขมิเตอร์อีกครั้ง</div>':'<div class="good">ตรวจสอบได้: หน่วยส่วนกลางที่เหลือจะถูกหาร 3 แล้วบวกให้แต่ละห้อง</div>';
+}
+async function api(action,payload={}){
+  const url=getApi();
+  if(!url)throw new Error('ยังไม่ได้ใส่ Apps Script Web App URL');
+  const res=await fetch(url,{method:'POST',mode:'cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...payload})});
+  const data=await res.json();
+  if(!data.ok)throw new Error(data.error||'API error');
+  return data;
+}
+async function loadData(){
+  try{
+    setStatus('กำลังโหลด...');
+    const data=await api('getAll');
+    bills=data.bills||[];
+    if(data.settings){
+      $('room1Name').value=data.settings.room1Name||'ห้อง 1';
+      $('room2Name').value=data.settings.room2Name||'ห้อง 2';
+      $('room3Name').value=data.settings.room3Name||'ห้อง 3';
+    }
+    setStatus('เชื่อมต่อสำเร็จ','ok'); renderLive(); renderTable();
+  }catch(err){setStatus(err.message,'err')}
+}
+async function saveSettings(){
+  try{
+    await api('saveSettings',{settings:{room1Name:$('room1Name').value.trim()||'ห้อง 1',room2Name:$('room2Name').value.trim()||'ห้อง 2',room3Name:$('room3Name').value.trim()||'ห้อง 3'}});
+    setStatus('บันทึกชื่อห้องแล้ว','ok'); renderLive(); renderTable();
+  }catch(err){setStatus(err.message,'err')}
+}
+async function addBill(){
+  if(!$('billDate').value)return alert('กรุณาเลือกวันที่บิล');
+  if(val('totalAmount')<=0)return alert('กรุณาใส่ยอดที่ต้องชำระ');
+  if(val('totalUnits')<=0)return alert('กรุณาใส่จำนวนหน่วยรวม');
+  const c=calcInput();
+  if(c.common<0 && !confirm('หน่วย 3 ห้องรวมกันมากกว่าหน่วยรวม ต้องการบันทึกต่อไหม?'))return;
+  const lastNow={r1:$('room1Now').value,r2:$('room2Now').value,r3:$('room3Now').value};
+  try{
+    await api('addBill',{bill:{billDate:$('billDate').value,billName:$('billName').value.trim(),totalAmount:val('totalAmount'),totalUnits:val('totalUnits'),room1Prev:val('room1Prev'),room1Now:val('room1Now'),room2Prev:val('room2Prev'),room2Now:val('room2Now'),room3Prev:val('room3Prev'),room3Now:val('room3Now'),note:$('note').value.trim()}});
+    prepareNextRound(lastNow);
+    await loadData();
+    restoreNextRound(lastNow);
+    setStatus('บันทึกแล้ว และย้ายเลขปัจจุบันไปรอเป็นเลขครั้งก่อนแล้ว','ok');
+  }catch(err){setStatus(err.message,'err')}
+}
+function prepareNextRound(lastNow){
+  $('billName').value=''; $('totalAmount').value=''; $('totalUnits').value=''; $('note').value='';
+  $('room1Prev').value=lastNow.r1; $('room2Prev').value=lastNow.r2; $('room3Prev').value=lastNow.r3;
+  $('room1Now').value=''; $('room2Now').value=''; $('room3Now').value='';
+  renderLive();
+}
+function restoreNextRound(lastNow){
+  $('room1Prev').value=lastNow.r1; $('room2Prev').value=lastNow.r2; $('room3Prev').value=lastNow.r3;
+  $('room1Now').value=''; $('room2Now').value=''; $('room3Now').value='';
+  renderLive();
+}
+async function deleteBill(id){
+  if(!confirm('ต้องการลบบิลนี้ใช่ไหม?'))return;
+  try{await api('deleteBill',{id});await loadData()}catch(err){setStatus(err.message,'err')}
+}
+function clearInputs(keepDate){
+  if(!keepDate)today();
+  ['billName','totalAmount','totalUnits','room1Prev','room1Now','room2Prev','room2Now','room3Prev','room3Now','note'].forEach(id=>$(id).value='');
+  renderLive();
+}
+function renderTable(){
+  const tbody=$('billTable');
+  if(!bills.length){tbody.innerHTML='<tr><td colspan="12" class="empty">ยังไม่มีข้อมูล</td></tr>';return}
+  tbody.innerHTML=bills.map(b=>{
+    const c=calc(b);
+    return `<tr><td>${b.billDate}</td><td>${b.billName||'-'}</td><td>${money(b.totalAmount)}</td><td>${num(b.totalUnits)}</td><td>${money(c.avgRate)}</td><td>${num(c.common)}</td><td>${num(c.commonEach)}</td><td>${num(c.r1Total)} / ${money(c.r1Amount)}<br><small>ใช้จริง ${num(c.r1Used)}</small></td><td>${num(c.r2Total)} / ${money(c.r2Amount)}<br><small>ใช้จริง ${num(c.r2Used)}</small></td><td>${num(c.r3Total)} / ${money(c.r3Amount)}<br><small>ใช้จริง ${num(c.r3Used)}</small></td><td>${b.note||'-'}</td><td><button class="btn-danger del-btn" data-id="${b.id}">ลบ</button></td></tr>`;
+  }).join('');
+}
+document.addEventListener('input',renderLive);
+document.addEventListener('click',e=>{const del=e.target.closest('.del-btn');if(del)deleteBill(del.dataset.id);});
+$('saveApiBtn').addEventListener('click',saveApi); $('loadBtn').addEventListener('click',loadData); $('saveSettingsBtn').addEventListener('click',saveSettings); $('addBtn').addEventListener('click',addBill); $('todayBtn').addEventListener('click',today); $('clearInputBtn').addEventListener('click',()=>clearInputs(false));
+$('apiUrl').value=localStorage.getItem(API_KEY)||DEFAULT_API_URL;
+today(); renderLive(); renderTable(); if($('apiUrl').value)loadData();
+</script>
+</body>
+</html>
